@@ -1,4 +1,5 @@
 // Fonctions utilitaires partagées par plusieurs composants
+import api from '../services/api';
 
 // Message d'erreur lisible à partir d'une erreur Axios
 export const getErrorMessage = (err) =>
@@ -16,6 +17,41 @@ export const STATUS = {
   a_venir: { label: 'À venir', className: 'badge badge-info' },
   en_cours: { label: 'En cours', className: 'badge badge-success' },
   termine: { label: 'Terminé', className: 'badge badge-muted' }
+};
+
+// Adresse du fichier agenda (.ics) d'un hackathon (route publique du backend)
+export const icsUrl = (hackathonId) => `${api.defaults.baseURL}/hackathons/${hackathonId}/ics`;
+
+// Temps relatif en français : "il y a 5 minutes", "il y a 2 jours"
+const rtf = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
+export const timeAgo = (date) => {
+  const seconds = Math.round((new Date(date) - Date.now()) / 1000);
+  const units = [
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60]
+  ];
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
+  }
+  return "à l'instant";
+};
+
+// Icônes et libellés des actions du journal d'activité
+export const ACTIVITY = {
+  'user.register': { icon: '✨', label: 'Inscription' },
+  'user.role': { icon: '🛡️', label: 'Changement de rôle' },
+  'user.delete': { icon: '🧹', label: 'Suppression de compte' },
+  'hackathon.create': { icon: '🆕', label: 'Création de hackathon' },
+  'hackathon.update': { icon: '✏️', label: 'Modification de hackathon' },
+  'hackathon.delete': { icon: '❌', label: 'Suppression de hackathon' },
+  'hackathon.join': { icon: '🙋', label: 'Inscription à un hackathon' },
+  'hackathon.leave': { icon: '🚪', label: 'Désinscription' },
+  'team.create': { icon: '🧑‍🤝‍🧑', label: "Création d'équipe" },
+  'team.join': { icon: '👋', label: 'Arrivée dans une équipe' },
+  'team.leave': { icon: '🚶', label: "Départ d'une équipe" },
+  'team.delete': { icon: '🗑️', label: "Suppression d'équipe" },
+  'evaluation.create': { icon: '⭐', label: 'Évaluation du jury' }
 };
 
 // Les 4 critères de notation du jury

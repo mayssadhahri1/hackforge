@@ -10,7 +10,9 @@ export default function HackathonCard({ hackathon }) {
     <Link to={`/hackathons/${hackathon._id}`} className="card hackathon-card">
       <div className="card-top">
         <span className={status.className}>{status.label}</span>
-        <span className="muted small">👥 {count} inscrit{count > 1 ? 's' : ''}</span>
+        <span className="muted small">
+          👥 {count} inscrit{count > 1 ? 's' : ''}
+        </span>
       </div>
 
       <h3>{hackathon.title}</h3>

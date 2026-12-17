@@ -2,6 +2,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../redux/authSlice';
 import { useTheme } from '../context/ThemeContext';
+import NotificationBell from './NotificationBell';
 
 // Classe CSS du lien actif (NavLink fournit isActive)
 const linkClass = ({ isActive }) => (isActive ? 'nav-link active' : 'nav-link');
@@ -29,12 +30,16 @@ export default function Navbar() {
           <NavLink to="/" end className={linkClass}>
             Hackathons
           </NavLink>
+          <NavLink to="/calendar" className={linkClass}>
+            Calendrier
+          </NavLink>
 
-          {/* Affichage conditionnel : liens admin seulement pour le rôle admin */}
+          {/* Affichage conditionnel : liens admin seulement pour le rôle admin
+              ("+ Nouveau" est dans le Dashboard et dans Ctrl + K) */}
           {user?.role === 'admin' && (
             <>
-              <NavLink to="/admin/hackathons/new" className={linkClass}>
-                + Nouveau
+              <NavLink to="/admin" end className={linkClass}>
+                Dashboard
               </NavLink>
               <NavLink to="/admin/users" className={linkClass}>
                 Utilisateurs
@@ -45,6 +50,19 @@ export default function Navbar() {
           <NavLink to="/profile" className={linkClass}>
             Mon profil
           </NavLink>
+
+          {/* Ouvre la palette de recherche (même effet que Ctrl + K) */}
+          <button
+            type="button"
+            className="search-trigger"
+            onClick={() => window.dispatchEvent(new Event('open-command-palette'))}
+            title="Recherche rapide"
+          >
+            <span>Rechercher</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+
+          <NotificationBell />
 
           <button
             type="button"

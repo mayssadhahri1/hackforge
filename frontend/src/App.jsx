@@ -9,7 +9,11 @@ import Register from './pages/Register';
 import Profile from './pages/Profile';
 import HackathonForm from './pages/admin/HackathonForm';
 import AdminUsers from './pages/admin/AdminUsers';
+import AdminDashboard from './pages/admin/AdminDashboard';
 import NotFound from './pages/NotFound';
+import Calendar from './pages/Calendar';
+import Portfolio from './pages/Portfolio';
+import AdminActivity from './pages/admin/AdminActivity';
 
 export default function App() {
   return (
@@ -45,8 +49,18 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="hackathons/:id" element={<HackathonDetail />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="calendar" element={<Calendar />} />
+        <Route path="members/:id" element={<Portfolio />} />
 
         {/* Pages réservées aux administrateurs */}
+        <Route
+          path="admin"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="admin/hackathons/new"
           element={
@@ -68,6 +82,15 @@ export default function App() {
           element={
             <ProtectedRoute adminOnly>
               <AdminUsers />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="admin/activity"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminActivity />
             </ProtectedRoute>
           }
         />

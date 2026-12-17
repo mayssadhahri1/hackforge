@@ -30,8 +30,7 @@ export default function TeamSuggestions({ hackathonId, refreshKey, onJoin }) {
   if (data.mySkills.length === 0) {
     return (
       <div className="card suggestion-hint">
-        🧩 Ajoutez vos compétences dans <Link to="/profile">votre profil</Link> pour recevoir des suggestions
-        d'équipes.
+        🧩 Ajoutez vos compétences dans <Link to="/profile">votre profil</Link> pour recevoir des suggestions d'équipes.
       </div>
     );
   }

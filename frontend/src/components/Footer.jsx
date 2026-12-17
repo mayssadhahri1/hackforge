@@ -5,9 +5,7 @@ const YEAR = new Date().getFullYear();
 export default function Footer() {
   return (
     <footer className="footer">
-      <div className="container">
-        HackForge · Projet MERN · École Polytechnique de Sousse · {YEAR}
-      </div>
+      <div className="container">HackForge · Projet MERN · École Polytechnique de Sousse · {YEAR}</div>
     </footer>
   );
 }

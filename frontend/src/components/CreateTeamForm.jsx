@@ -1,20 +1,50 @@
 import { useState } from 'react';
+import { useDispatch } from 'react-redux';
 import api from '../services/api';
 import { getErrorMessage } from '../utils/helpers';
+import { showToast } from '../redux/uiSlice';
 import { Alert } from './Feedback';
 
 // Valeurs initiales du formulaire (réutilisées pour le vider après envoi)
 const EMPTY_FORM = { name: '', projectTitle: '', projectDescription: '', repoUrl: '', neededSkills: '' };
 
-// Formulaire contrôlé de création d'équipe
+// Formulaire contrôlé de création d'équipe + idées de projet générées par Gemini
 export default function CreateTeamForm({ hackathonId, onCreated }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [ideas, setIdeas] = useState([]);
+  const [loadingIdeas, setLoadingIdeas] = useState(false);
+  const dispatch = useDispatch();
 
   // Un seul gestionnaire pour tous les champs grâce à l'attribut "name"
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  // Demande 3 idées de projet à l'IA (selon le thème du hackathon et les compétences saisies)
+  const askIdeas = async () => {
+    try {
+      setError('');
+      setLoadingIdeas(true);
+      const res = await api.post('/ai/project-ideas', { hackathonId, skills: form.neededSkills });
+      setIdeas(res.data.ideas);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoadingIdeas(false);
+    }
+  };
+
+  // Remplit le formulaire avec l'idée choisie
+  const applyIdea = (idea) => {
+    setForm({
+      ...form,
+      projectTitle: idea.title,
+      projectDescription: idea.pitch,
+      neededSkills: idea.skills.join(', ')
+    });
+    setIdeas([]);
   };
 
   const handleSubmit = async (e) => {
@@ -29,6 +59,7 @@ export default function CreateTeamForm({ hackathonId, onCreated }) {
       if (!payload.repoUrl.trim()) delete payload.repoUrl;
 
       await api.post('/teams', payload);
+      dispatch(showToast({ message: `Équipe « ${form.name} » créée 🚀` }));
       setForm(EMPTY_FORM);
       onCreated();
     } catch (err) {
@@ -40,8 +71,31 @@ export default function CreateTeamForm({ hackathonId, onCreated }) {
 
   return (
     <form className="card form-card" onSubmit={handleSubmit}>
-      <h4>Créer mon équipe</h4>
+      <div className="row-between">
+        <h4>Créer mon équipe</h4>
+        <button type="button" className="btn btn-ai btn-sm" onClick={askIdeas} disabled={loadingIdeas}>
+          {loadingIdeas ? 'Réflexion...' : '✨ Idées de projet IA'}
+        </button>
+      </div>
       <Alert>{error}</Alert>
+
+      {/* Idées proposées par Gemini (affichage conditionnel) */}
+      {ideas.length > 0 && (
+        <div className="ideas">
+          {ideas.map((idea) => (
+            <div key={idea.title} className="idea">
+              <div>
+                <strong>{idea.title}</strong>
+                <p className="small muted">{idea.pitch}</p>
+                <span className="small mono">{idea.skills.join(' · ')}</span>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => applyIdea(idea)}>
+                Utiliser
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid-2">
         <label>
@@ -68,11 +122,21 @@ export default function CreateTeamForm({ hackathonId, onCreated }) {
       <div className="grid-2">
         <label>
           Compétences recherchées
-          <input name="neededSkills" value={form.neededSkills} onChange={handleChange} placeholder="React, Node, Design" />
+          <input
+            name="neededSkills"
+            value={form.neededSkills}
+            onChange={handleChange}
+            placeholder="React, Node, Design"
+          />
         </label>
         <label>
           Lien GitHub
-          <input name="repoUrl" value={form.repoUrl} onChange={handleChange} placeholder="https://github.com/user/projet" />
+          <input
+            name="repoUrl"
+            value={form.repoUrl}
+            onChange={handleChange}
+            placeholder="https://github.com/user/projet"
+          />
         </label>
       </div>
 

@@ -72,8 +72,7 @@ export default function Home() {
           Construisez, collaborez, <span className="gradient-text">gagnez.</span>
         </h1>
         <p>
-          Inscrivez-vous à un hackathon, formez votre équipe selon vos compétences et présentez votre projet au
-          jury.
+          Inscrivez-vous à un hackathon, formez votre équipe selon vos compétences et présentez votre projet au jury.
         </p>
         <div className="hero-stats">
           <div className="stat">

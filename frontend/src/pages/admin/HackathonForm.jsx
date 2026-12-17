@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { showToast } from '../../redux/uiSlice';
 import api from '../../services/api';
 import { getErrorMessage, toInputDate } from '../../utils/helpers';
 import { Loader, Alert } from '../../components/Feedback';
@@ -25,6 +27,8 @@ export default function HackathonForm() {
   const [loading, setLoading] = useState(isEdit);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [loadingAI, setLoadingAI] = useState(false);
+  const dispatch = useDispatch();
 
   // En mode modification : on pré-remplit le formulaire avec les données existantes
   useEffect(() => {
@@ -56,6 +60,29 @@ export default function HackathonForm() {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
+  // Assistant Gemini (TP 9) : rédige la description à partir du titre et du thème
+  const handleGenerateAI = async () => {
+    if (form.title.trim().length < 3 || !form.theme.trim()) {
+      return setError("Saisissez d'abord le titre et le thème");
+    }
+    try {
+      setError('');
+      setLoadingAI(true);
+      const res = await api.post('/ai/hackathon-description', { title: form.title, theme: form.theme });
+      setForm({ ...form, description: res.data.text });
+      dispatch(
+        showToast({
+          type: 'info',
+          message: res.data.demo ? 'Description générée (mode démo)' : 'Description générée par Gemini ✨'
+        })
+      );
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoadingAI(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (form.endDate <= form.startDate) return setError('La date de fin doit être après la date de début');
@@ -66,6 +93,7 @@ export default function HackathonForm() {
       const payload = { ...form, maxTeamSize: Number(form.maxTeamSize) };
       // POST pour créer, PUT pour modifier
       const res = isEdit ? await api.put(`/hackathons/${id}`, payload) : await api.post('/hackathons', payload);
+      dispatch(showToast({ message: isEdit ? 'Hackathon mis à jour' : 'Hackathon créé 🎉' }));
       navigate(`/hackathons/${res.data._id}`);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -84,17 +112,35 @@ export default function HackathonForm() {
       <div className="grid-2">
         <label>
           Titre *
-          <input name="title" required minLength={3} value={form.title} onChange={handleChange} placeholder="Hack IA Sousse" />
+          <input
+            name="title"
+            required
+            minLength={3}
+            value={form.title}
+            onChange={handleChange}
+            placeholder="Hack IA Sousse"
+          />
         </label>
         <label>
           Thème *
-          <input name="theme" required value={form.theme} onChange={handleChange} placeholder="Intelligence artificielle" />
+          <input
+            name="theme"
+            required
+            value={form.theme}
+            onChange={handleChange}
+            placeholder="Intelligence artificielle"
+          />
         </label>
       </div>
 
       <label>
-        Description
-        <textarea name="description" rows="4" maxLength={2000} value={form.description} onChange={handleChange} />
+        <span className="row-between">
+          Description
+          <button type="button" className="btn btn-ai btn-sm" onClick={handleGenerateAI} disabled={loadingAI}>
+            {loadingAI ? 'Rédaction...' : '✨ Rédiger avec Gemini'}
+          </button>
+        </span>
+        <textarea name="description" rows="5" maxLength={2000} value={form.description} onChange={handleChange} />
       </label>
 
       <div className="grid-3">

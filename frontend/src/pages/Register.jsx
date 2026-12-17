@@ -66,7 +66,14 @@ export default function Register() {
 
         <label>
           Nom complet
-          <input name="name" required autoComplete="name" value={form.name} onChange={handleChange} placeholder="Mayssa Dhahri" />
+          <input
+            name="name"
+            required
+            autoComplete="name"
+            value={form.name}
+            onChange={handleChange}
+            placeholder="Mayssa Dhahri"
+          />
         </label>
         <label>
           Email
@@ -84,11 +91,25 @@ export default function Register() {
         <div className="grid-2">
           <label>
             Mot de passe
-            <input name="password" type="password" required autoComplete="new-password" value={form.password} onChange={handleChange} />
+            <input
+              name="password"
+              type="password"
+              required
+              autoComplete="new-password"
+              value={form.password}
+              onChange={handleChange}
+            />
           </label>
           <label>
             Confirmation
-            <input name="confirm" type="password" required autoComplete="new-password" value={form.confirm} onChange={handleChange} />
+            <input
+              name="confirm"
+              type="password"
+              required
+              autoComplete="new-password"
+              value={form.confirm}
+              onChange={handleChange}
+            />
           </label>
         </div>
 

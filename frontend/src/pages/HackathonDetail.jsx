@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { showToast } from '../redux/uiSlice';
 import api from '../services/api';
-import { STATUS, formatDate, getErrorMessage } from '../utils/helpers';
+import { STATUS, formatDate, getErrorMessage, icsUrl } from '../utils/helpers';
 import { Loader, Alert, EmptyState } from '../components/Feedback';
 import Countdown from '../components/Countdown';
 import TeamCard from '../components/TeamCard';
@@ -14,6 +15,7 @@ export default function HackathonDetail() {
   const { id } = useParams(); // lit :id dans l'URL (S7)
   const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
+  const dispatch = useDispatch();
 
   const [hackathon, setHackathon] = useState(null);
   const [teams, setTeams] = useState([]);
@@ -64,11 +66,12 @@ export default function HackathonDetail() {
   }, [id, refreshKey, user]);
 
   // Action générique : appel API -> rechargement, ou message d'erreur
-  const runAction = async (request, confirmText) => {
+  const runAction = async (request, successMessage, confirmText) => {
     if (confirmText && !window.confirm(confirmText)) return;
     try {
       setActionError('');
       await request();
+      dispatch(showToast({ message: successMessage }));
       refresh();
     } catch (err) {
       setActionError(getErrorMessage(err));
@@ -79,6 +82,7 @@ export default function HackathonDetail() {
     if (!window.confirm('Supprimer ce hackathon, ses équipes et ses évaluations ?')) return;
     try {
       await api.delete(`/hackathons/${id}`);
+      dispatch(showToast({ message: 'Hackathon supprimé' }));
       navigate('/');
     } catch (err) {
       setActionError(getErrorMessage(err));
@@ -130,6 +134,13 @@ export default function HackathonDetail() {
 
           <Alert>{actionError}</Alert>
 
+          {/* Fichier .ics généré par le backend : s'ouvre dans Google Agenda, Outlook, Apple Calendar */}
+          {!isOver && (
+            <a href={icsUrl(id)} className="btn btn-ghost btn-block">
+              📅 Ajouter à mon agenda
+            </a>
+          )}
+
           {/* Boutons différents selon la situation de l'utilisateur */}
           {!user && (
             <Link to="/login" state={{ from: `/hackathons/${id}` }} className="btn btn-primary btn-block">
@@ -137,7 +148,12 @@ export default function HackathonDetail() {
             </Link>
           )}
           {user && !isParticipant && !isOver && (
-            <button className="btn btn-primary btn-block" onClick={() => runAction(() => api.post(`/hackathons/${id}/join`))}>
+            <button
+              className="btn btn-primary btn-block"
+              onClick={() =>
+                runAction(() => api.post(`/hackathons/${id}/join`), 'Inscription confirmée, bonne chance ! 🎉')
+              }
+            >
               S'inscrire au hackathon
             </button>
           )}
@@ -146,7 +162,13 @@ export default function HackathonDetail() {
               <div className="alert alert-success">✅ Vous êtes inscrit(e)</div>
               <button
                 className="btn btn-ghost btn-block"
-                onClick={() => runAction(() => api.post(`/hackathons/${id}/leave`), 'Se désinscrire de ce hackathon ?')}
+                onClick={() =>
+                  runAction(
+                    () => api.post(`/hackathons/${id}/leave`),
+                    'Désinscription effectuée',
+                    'Se désinscrire de ce hackathon ?'
+                  )
+                }
               >
                 Se désinscrire
               </button>
@@ -188,7 +210,7 @@ export default function HackathonDetail() {
               <TeamSuggestions
                 hackathonId={id}
                 refreshKey={refreshKey}
-                onJoin={(teamId) => runAction(() => api.post(`/teams/${teamId}/join`))}
+                onJoin={(teamId) => runAction(() => api.post(`/teams/${teamId}/join`), "Vous avez rejoint l'équipe !")}
               />
               <CreateTeamForm hackathonId={id} onCreated={refresh} />
             </>
@@ -223,7 +245,9 @@ export default function HackathonDetail() {
               <li key={p._id}>
                 <span className="avatar">{p.name.charAt(0).toUpperCase()}</span>
                 <div>
-                  <strong>{p.name}</strong>
+                  <Link to={`/members/${p._id}`}>
+                    <strong>{p.name}</strong>
+                  </Link>
                   {isAdmin && <div className="small muted">{p.email}</div>}
                 </div>
               </li>
@@ -231,7 +255,7 @@ export default function HackathonDetail() {
           </ul>
         ))}
 
-      {activeTab === 'leaderboard' && <Leaderboard rows={leaderboard} />}
+      {activeTab === 'leaderboard' && <Leaderboard rows={leaderboard} title={hackathon.title} />}
     </>
   );
 }
