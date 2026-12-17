@@ -110,11 +110,13 @@ const chat = async (req, res) => {
   // ÉTAPE 1 du RAG : récupérer les données utiles dans MongoDB
   let context;
   try {
-    const [hackathons, profile] = await Promise.all([
+    const [hackathons, profile, myTeams] = await Promise.all([
       Hackathon.find({ status: { $ne: 'termine' } })
         .sort({ startDate: 1 })
         .limit(15),
-      Profile.findOne({ user: req.user._id })
+      Profile.findOne({ user: req.user._id }),
+      // Toutes MES équipes, y compris celles des hackathons terminés (historique)
+      Team.find({ members: req.user._id }).populate('hackathon', 'title status').limit(20)
     ]);
     const teams = await Team.find({ hackathon: { $in: hackathons.map((h) => h._id) } })
       .populate('members', 'name')
@@ -124,6 +126,15 @@ const chat = async (req, res) => {
     context = {
       today: frDate(new Date()),
       user: { name: req.user.name, skills: profile ? profile.skills : [], level: profile ? profile.level : null },
+      myTeams: myTeams
+        .filter((t) => t.hackathon)
+        .map((t) => ({
+          team: t.name,
+          project: t.projectTitle,
+          hackathon: t.hackathon.title,
+          hackathonStatus: STATUS_LABELS[t.hackathon.status],
+          isLeader: t.leader.toString() === req.user._id.toString()
+        })),
       hackathons: hackathons.map((h) => ({
         title: h.title,
         theme: h.theme,

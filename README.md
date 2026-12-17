@@ -210,6 +210,22 @@ npm run dev               # http://localhost:5173
 
 ---
 
+## 🧪 Tests automatisés
+
+Tests écrits avec le **test runner intégré à Node.js** (`node:test`, aucune librairie à installer).
+
+| Commande (dans `backend/`) | Ce qui est testé | Serveur lancé ? |
+|---|---|---|
+| `npm run test:unit` | 16 tests unitaires : nettoyage des compétences, fichier `.ics` (échappement, lignes de 75 octets, dates), règles des badges, codes HTTP de `handleError` | non |
+| `npm run test:api` | ~45 tests d'intégration : scénario complet admin + 3 membres (inscription, 401/403/404/409, validations, équipes, matching, équipe complète, changement de chef, rappels sans doublon, notation, classement, badges, calendrier, notifications, historique, journal) | oui (`npm run dev`) |
+| `npm test` | les deux | oui |
+
+- Les comptes et le hackathon de test sont **supprimés automatiquement** à la fin.
+- `TEST_AI=1 npm run test:api` ajoute un vrai appel à HackBot (désactivé par défaut pour économiser le quota Gemini).
+- **Intégration continue** : à chaque `git push`, GitHub Actions (`.github/workflows/ci.yml`) lance les tests unitaires du backend, puis le lint et le build du frontend.
+
+---
+
 ## ☁️ Déploiement
 
 | Partie | Plateforme | Réglages |
