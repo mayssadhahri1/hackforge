@@ -1,7 +1,193 @@
-# 🏆 HackForge
+<div align="center">
 
-Plateforme MERN de gestion de hackathons pour un club étudiant.
+# `</>` HackForge
 
-**Stack :** MongoDB · Express · React · Node.js · JWT
+**Plateforme MERN de gestion de hackathons pour un club étudiant**
 
-> Projet MERN — École Polytechnique de Sousse — Dr. Abdelweheb GUEDDES
+Inscription aux hackathons · formation d'équipes par compétences · notation du jury · classement en direct
+
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-LTS-339933?logo=nodedotjs&logoColor=white)
+![Redux](https://img.shields.io/badge/Redux_Toolkit-764ABC?logo=redux&logoColor=white)
+![JWT](https://img.shields.io/badge/Auth-JWT_+_bcrypt-000000?logo=jsonwebtokens&logoColor=white)
+
+**🌐 Application :** _lien Vercel à ajouter_ · **⚙️ API :** _lien Render à ajouter_
+
+</div>
+
+---
+
+## 📸 Aperçu
+
+| Connexion (pluie de code animée) | Accueil |
+|---|---|
+| ![Connexion](docs/screenshots/connexion.png) | ![Accueil](docs/screenshots/accueil.png) |
+
+| Détail d'un hackathon (équipes, compte à rebours) | Thème clair |
+|---|---|
+| ![Détail](docs/screenshots/detail-hackathon.png) | ![Thème clair](docs/screenshots/theme-clair.png) |
+
+---
+
+## ✨ Fonctionnalités
+
+**Membre**
+- Inscription / connexion sécurisées (JWT + bcrypt), session conservée après F5
+- Inscription à un hackathon, création d'une équipe ou entrée dans une équipe existante
+- Profil avec compétences, GitHub, niveau
+- 🧩 **Matching d'équipes** : suggestions d'équipes selon ses compétences (score de compatibilité en %)
+- Compte à rebours en direct, classement du jury
+
+**Administrateur (jury)**
+- Création, modification, suppression de hackathons (suppression en cascade des équipes et notes)
+- ⭐ Notation des équipes sur 4 critères (innovation, technique, design, pitch)
+- 🏆 Classement calculé automatiquement (moyenne des notes /40)
+- Gestion des utilisateurs : liste, changement de rôle, suppression
+
+**Interface**
+- Design « Cyber Néon » original, thème sombre / clair, responsive
+- Recherche, filtres par statut et pagination
+
+---
+
+## 🏗️ Architecture
+
+```
+hackforge/
+├── backend/                 API REST Express (Node.js)
+│   └── src/
+│       ├── config/          connexion MongoDB Atlas
+│       ├── models/          5 modèles Mongoose
+│       ├── controllers/     logique métier
+│       ├── routes/          routeurs Express (SoC)
+│       ├── middlewares/     protect (JWT), adminOnly (rôles), rate limit
+│       ├── utils/           gestion centralisée des erreurs
+│       ├── scripts/         création du compte admin
+│       └── server.js        point d'entrée
+└── frontend/                SPA React + Vite
+    └── src/
+        ├── redux/           store + authSlice (Redux Toolkit)
+        ├── context/         ThemeContext (useContext)
+        ├── services/api.js  Axios + intercepteurs (token, 401)
+        ├── layouts/         RootLayout (Navbar + Outlet)
+        ├── components/      composants réutilisables
+        └── pages/           pages + pages admin
+```
+
+```
+React (Vercel)  ──Axios + Bearer JWT──▶  Express (Render)  ──Mongoose──▶  MongoDB Atlas
+```
+
+---
+
+## 🗄️ Les 5 modèles
+
+| # | Modèle | Rôle | Relation |
+|---|---|---|---|
+| 1 | **User** | compte : nom, email, mot de passe haché, rôle `user` / `admin` | — |
+| 2 | **Profile** | bio, compétences, GitHub, téléphone, niveau | **1:1** avec User (`unique`) |
+| 3 | **Hackathon** | titre, thème, dates, taille d'équipe, statut, `participants: [User]` | **N:N** avec User |
+| 4 | **Team** | nom, projet, dépôt GitHub, compétences recherchées, membres | **1:N** avec Hackathon |
+| 5 | **Evaluation** | 4 notes /10 + commentaire du jury | interaction Team ↔ juge |
+
+Les relations sont résolues avec `.populate()` (participants, membres, chef d'équipe, équipe et juge d'une évaluation).
+
+---
+
+## 🔌 API REST
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | public | inscription (rôle forcé à `user`) |
+| POST | `/api/auth/login` | public | connexion, renvoie un JWT |
+| GET | `/api/auth/me` | connecté | utilisateur + profil |
+| PUT | `/api/auth/update-password` | connecté | changer son mot de passe |
+| GET / PUT | `/api/profiles/me` | connecté | lire / modifier son profil |
+| GET | `/api/hackathons` | public | liste (recherche, filtre, pagination) |
+| GET | `/api/hackathons/:id` | public | détail + participants |
+| GET | `/api/hackathons/:id/leaderboard` | public | classement |
+| POST | `/api/hackathons/:id/join` · `/leave` | connecté | s'inscrire / se désinscrire |
+| POST / PUT / DELETE | `/api/hackathons(/:id)` | admin | gérer les hackathons |
+| GET / POST | `/api/teams` | connecté | équipes d'un hackathon / créer |
+| GET | `/api/teams/suggestions/:hackathonId` | connecté | matching par compétences |
+| POST | `/api/teams/:id/join` · `/leave` | connecté | rejoindre / quitter |
+| PUT / DELETE | `/api/teams/:id` | chef ou admin | modifier / supprimer |
+| GET | `/api/evaluations` | connecté | notes (par équipe ou hackathon) |
+| POST / PUT / DELETE | `/api/evaluations(/:id)` | admin | noter une équipe |
+| GET / PUT / DELETE | `/api/users(/:id/role)` | admin | gérer les utilisateurs |
+| GET | `/api/health` | public | état du serveur (Render) |
+
+Codes HTTP utilisés : `200`, `201`, `400`, `401`, `403`, `404`, `409`, `429`, `500`.
+
+---
+
+## 🔐 Sécurité
+
+- Mots de passe hachés avec **bcrypt** (sel, facteur 10) — jamais stockés en clair
+- **JWT** signé (1 jour) envoyé dans `Authorization: Bearer <token>`
+- Middleware **`protect`** (401) et **`adminOnly`** (403)
+- Rôle `admin` impossible à obtenir par l'inscription publique
+- Auteur, juge et créateur toujours lus depuis le token, jamais depuis le body
+- Limitation des tentatives de connexion (`express-rate-limit`)
+- Secrets dans `.env` (exclu de Git), CORS limité aux origines autorisées
+
+---
+
+## 🚀 Installation locale
+
+**Prérequis :** Node.js LTS, un cluster MongoDB Atlas (M0 gratuit)
+
+```bash
+git clone https://github.com/mayssadhahri1/hackforge.git
+cd hackforge
+```
+
+**Backend**
+```bash
+cd backend
+npm install
+cp .env.example .env      # puis remplir les valeurs
+npm run seed              # crée le compte administrateur
+npm run dev               # http://localhost:5000
+```
+
+**Frontend** (dans un 2e terminal)
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev               # http://localhost:5173
+```
+
+### Variables d'environnement
+
+| Fichier | Variable | Exemple |
+|---|---|---|
+| `backend/.env` | `PORT` | `5000` |
+| | `MONGODB_URI` | `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/hackforgeDB` |
+| | `JWT_SECRET` | une longue chaîne aléatoire |
+| | `CORS_ORIGINS` | `http://localhost:5173,https://<app>.vercel.app` |
+| | `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | compte créé par `npm run seed` |
+| `frontend/.env` | `VITE_API_URL` | `http://localhost:5000/api` |
+
+---
+
+## ☁️ Déploiement
+
+| Partie | Plateforme | Réglages |
+|---|---|---|
+| Base de données | MongoDB Atlas | cluster M0, accès réseau `0.0.0.0/0` |
+| API | Render (Web Service) | Root `backend` · Build `npm install` · Start `npm start` |
+| Frontend | Vercel | Root `frontend` · Framework Vite · `VITE_API_URL` = URL Render + `/api` |
+
+`frontend/vercel.json` redirige toutes les routes vers `index.html` (pas d'erreur 404 au rechargement).
+
+---
+
+## 👩‍💻 Auteure
+
+**Mayssa Dhahri** — Élève ingénieure en Génie Logiciel, École Polytechnique de Sousse
+
+Projet du cours **MERN Stack** — Dr. Abdelweheb GUEDDES — 2025-2026
