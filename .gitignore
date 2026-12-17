@@ -1,0 +1,9 @@
+# Dépendances (trop lourdes, on ne les envoie pas)
+node_modules/
+
+# Variables secrètes (JAMAIS sur GitHub)
+.env
+
+# Dossiers générés par le build
+dist/
+build/
