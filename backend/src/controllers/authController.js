@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/userModel');
 const Profile = require('../models/profileModel');
 const handleError = require('../utils/handleError');
+const logActivity = require('../utils/logActivity');
 
 // Fabrique un jeton JWT valable 1 jour contenant l'id et le rôle
 const generateToken = (id, role) => {
@@ -44,6 +45,7 @@ const registerUser = async (req, res) => {
 
     // Relation 1:1 : on crée automatiquement le profil vide de l'utilisateur
     await Profile.create({ user: user._id });
+    await logActivity(user, 'user.register', 'a créé son compte HackForge', { link: `/members/${user._id}` });
 
     res.status(201).json({
       token: generateToken(user._id, user.role),

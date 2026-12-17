@@ -1,4 +1,3 @@
-
 const mongoose = require('mongoose');
 
 // MODÈLE 3 : Hackathon (entité métier)

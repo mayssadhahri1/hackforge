@@ -10,4 +10,13 @@ const authLimiter = rateLimit({
   message: { message: 'Trop de tentatives, réessayez dans 15 minutes' }
 });
 
-module.exports = { authLimiter };
+// Limite les appels à l'IA Gemini (challenge 2 du TP 9) : 10 requêtes par minute
+const aiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { message: "Trop de demandes à l'IA, patientez une minute" }
+});
+
+module.exports = { authLimiter, aiLimiter };

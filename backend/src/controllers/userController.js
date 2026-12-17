@@ -3,6 +3,9 @@ const Profile = require('../models/profileModel');
 const Hackathon = require('../models/hackathonModel');
 const Team = require('../models/teamModel');
 const Evaluation = require('../models/evaluationModel');
+const Notification = require('../models/notificationModel');
+const notify = require('../utils/notify');
+const logActivity = require('../utils/logActivity');
 const handleError = require('../utils/handleError');
 
 // GET /api/users : liste de tous les utilisateurs (admin)
@@ -48,6 +51,13 @@ const updateUserRole = async (req, res) => {
 
     user.role = role;
     await user.save();
+
+    const roleLabel = role === 'admin' ? 'Administrateur' : 'Membre';
+    await notify([user._id], { type: 'system', message: `🛡️ Ton rôle est maintenant : ${roleLabel}` });
+    await logActivity(req.user, 'user.role', `a changé le rôle de ${user.name} en ${roleLabel}`, {
+      concerns: [user._id]
+    });
+
     res.status(200).json(user);
   } catch (err) {
     handleError(res, err);
@@ -79,7 +89,10 @@ const deleteUser = async (req, res) => {
     await Hackathon.updateMany({}, { $pull: { participants: userId } });
     await Team.updateMany({}, { $pull: { members: userId } });
     await Evaluation.deleteMany({ judge: userId });
+    await Notification.deleteMany({ user: userId });
     await user.deleteOne();
+    // Le journal d'audit est conservé (on garde la trace de ses actions)
+    await logActivity(req.user, 'user.delete', `a supprimé le compte de ${user.name}`);
 
     res.status(200).json({ message: 'Utilisateur supprimé avec succès', id: userId });
   } catch (err) {

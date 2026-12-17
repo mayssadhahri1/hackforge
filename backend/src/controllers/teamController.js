@@ -3,11 +3,12 @@ const Hackathon = require('../models/hackathonModel');
 const Profile = require('../models/profileModel');
 const Evaluation = require('../models/evaluationModel');
 const handleError = require('../utils/handleError');
+const notify = require('../utils/notify');
+const logActivity = require('../utils/logActivity');
 const { cleanSkills } = require('./profileController');
 
 // Petite fonction : l'utilisateur est-il inscrit à ce hackathon ?
-const isParticipant = (hackathon, userId) =>
-  hackathon.participants.some((p) => p.toString() === userId.toString());
+const isParticipant = (hackathon, userId) => hackathon.participants.some((p) => p.toString() === userId.toString());
 
 // Champs du projet que le chef (ou l'admin) peut modifier
 const EDITABLE_FIELDS = ['name', 'projectTitle', 'projectDescription', 'repoUrl'];
@@ -79,6 +80,10 @@ const createTeam = async (req, res) => {
     if (neededSkills !== undefined) data.neededSkills = cleanSkills(neededSkills);
 
     const team = await Team.create(data);
+    await logActivity(req.user, 'team.create', `a créé l'équipe « ${team.name} » (${hackathon.title})`, {
+      link: `/hackathons/${hackathon._id}`
+    });
+
     const populated = await team.populate([
       { path: 'members', select: 'name email' },
       { path: 'leader', select: 'name' }
@@ -113,8 +118,21 @@ const joinTeam = async (req, res) => {
       return res.status(400).json({ message: 'Cette équipe est complète' });
     }
 
+    // Les membres actuels sont prévenus de l'arrivée du nouveau
+    const previousMembers = [...team.members];
     team.members.push(req.user._id);
     await team.save();
+
+    const link = `/hackathons/${hackathon._id}`;
+    await notify(previousMembers, {
+      type: 'team',
+      message: `👋 ${req.user.name} a rejoint ton équipe « ${team.name} »`,
+      link
+    });
+    await logActivity(req.user, 'team.join', `a rejoint l'équipe « ${team.name} » (${hackathon.title})`, {
+      link,
+      concerns: previousMembers
+    });
 
     const populated = await team.populate('members', 'name email');
     res.status(200).json({ message: "Vous avez rejoint l'équipe", team: populated });
@@ -137,20 +155,41 @@ const leaveTeam = async (req, res) => {
     }
 
     team.members = team.members.filter((m) => m.toString() !== userId);
+    const link = `/hackathons/${team.hackathon}`;
 
     // Dernier membre parti : l'équipe (et ses évaluations) est supprimée
     if (team.members.length === 0) {
       await Evaluation.deleteMany({ team: team._id });
       await team.deleteOne();
+      await logActivity(req.user, 'team.leave', `a quitté l'équipe « ${team.name} » (équipe supprimée)`, { link });
       return res.status(200).json({ message: 'Équipe supprimée (plus aucun membre)' });
     }
 
     // Si le chef part, le membre suivant devient chef
-    if (team.leader.toString() === userId) {
+    const leaderLeft = team.leader.toString() === userId;
+    if (leaderLeft) {
       team.leader = team.members[0];
     }
 
     await team.save();
+
+    await notify(team.members, {
+      type: 'team',
+      message: `🚪 ${req.user.name} a quitté ton équipe « ${team.name} »`,
+      link
+    });
+    if (leaderLeft) {
+      await notify([team.leader], {
+        type: 'team',
+        message: `👑 Tu es maintenant chef de l'équipe « ${team.name} »`,
+        link
+      });
+    }
+    await logActivity(req.user, 'team.leave', `a quitté l'équipe « ${team.name} »`, {
+      link,
+      concerns: team.members
+    });
+
     res.status(200).json({ message: "Vous avez quitté l'équipe" });
   } catch (err) {
     handleError(res, err);
@@ -201,6 +240,13 @@ const deleteTeam = async (req, res) => {
 
     await Evaluation.deleteMany({ team: team._id });
     await team.deleteOne();
+
+    // On prévient les autres membres (pas celui qui supprime)
+    const others = team.members.filter((m) => m.toString() !== req.user._id.toString());
+    const link = `/hackathons/${team.hackathon}`;
+    await notify(others, { type: 'team', message: `🗑️ L'équipe « ${team.name} » a été supprimée`, link });
+    await logActivity(req.user, 'team.delete', `a supprimé l'équipe « ${team.name} »`, { link, concerns: others });
+
     res.status(200).json({ message: 'Équipe supprimée avec succès', id: req.params.id });
   } catch (err) {
     handleError(res, err);
@@ -220,9 +266,7 @@ const getSuggestions = async (req, res) => {
     const profile = await Profile.findOne({ user: req.user._id });
     const mySkills = (profile ? profile.skills : []).map((s) => s.toLowerCase());
 
-    const teams = await Team.find({ hackathon: hackathon._id })
-      .populate('members', 'name')
-      .populate('leader', 'name');
+    const teams = await Team.find({ hackathon: hackathon._id }).populate('members', 'name').populate('leader', 'name');
 
     const suggestions = teams
       // 1. On garde les équipes qui ont encore de la place

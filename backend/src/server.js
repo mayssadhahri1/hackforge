@@ -4,6 +4,7 @@ dotenv.config();
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 
@@ -14,6 +15,11 @@ const profileRoutes = require('./routes/profileRoutes');
 const hackathonRoutes = require('./routes/hackathonRoutes');
 const teamRoutes = require('./routes/teamRoutes');
 const evaluationRoutes = require('./routes/evaluationRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+const statsRoutes = require('./routes/statsRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const activityRoutes = require('./routes/activityRoutes');
+const { startReminderJob } = require('./services/reminderService');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -21,10 +27,11 @@ const PORT = process.env.PORT || 5000;
 // Render place un proxy devant l'API : nécessaire pour lire la vraie IP (rate limit)
 app.set('trust proxy', 1);
 
+// En-têtes HTTP de sécurité (protection XSS, clickjacking, sniffing...)
+app.use(helmet());
+
 // 2. CORS : sites autorisés à appeler l'API (React en local, puis Vercel)
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173')
-  .split(',')
-  .map((origin) => origin.trim());
+const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173').split(',').map((origin) => origin.trim());
 
 app.use(cors({ origin: allowedOrigins }));
 
@@ -52,6 +59,10 @@ app.use('/api/profiles', profileRoutes);
 app.use('/api/hackathons', hackathonRoutes);
 app.use('/api/teams', teamRoutes);
 app.use('/api/evaluations', evaluationRoutes);
+app.use('/api/ai', aiRoutes); // assistant Gemini (TP 9)
+app.use('/api/stats', statsRoutes); // tableau de bord admin
+app.use('/api/notifications', notificationRoutes); // cloche 🔔 et rappels
+app.use('/api/activities', activityRoutes); // historique / journal d'audit
 
 // 7. Route inconnue -> 404 (toujours APRÈS toutes les routes)
 app.use((req, res) => {
@@ -65,6 +76,8 @@ app.use((req, res) => {
     app.listen(PORT, () => {
       console.log(`🚀 Serveur HackForge lancé sur http://localhost:${PORT}`);
     });
+    // Tâche planifiée : rappels "le hackathon commence dans 24 h"
+    startReminderJob();
   } catch (err) {
     console.error('❌ Erreur au démarrage du serveur :', err.message);
     process.exit(1); // on arrête tout si la base est inaccessible

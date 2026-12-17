@@ -1,4 +1,3 @@
-
 const mongoose = require('mongoose');
 
 // Règle réutilisée pour chaque note : un nombre obligatoire entre 0 et 10

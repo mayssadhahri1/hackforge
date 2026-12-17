@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 async function connectDB(uri) {
   // Si le lien de connexion manque dans .env, on arrête tout de suite
   if (!uri) {
-    throw new Error("MONGODB_URI est absent du fichier .env");
+    throw new Error('MONGODB_URI est absent du fichier .env');
   }
 
   // await : on attend que la connexion soit établie (opération réseau)

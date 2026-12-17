@@ -1,6 +1,8 @@
 const Evaluation = require('../models/evaluationModel');
 const Team = require('../models/teamModel');
 const handleError = require('../utils/handleError');
+const notify = require('../utils/notify');
+const logActivity = require('../utils/logActivity');
 
 const CRITERIA = ['innovation', 'technique', 'design', 'pitch'];
 
@@ -47,6 +49,20 @@ const createEvaluation = async (req, res) => {
       judge: req.user._id, // le juge vient du token
       scores,
       comment
+    });
+
+    // Les membres de l'équipe reçoivent leur note tout de suite
+    const s = evaluation.scores;
+    const total = s.innovation + s.technique + s.design + s.pitch;
+    const link = `/hackathons/${team.hackathon}`;
+    await notify(team.members, {
+      type: 'evaluation',
+      message: `⭐ Ton équipe « ${team.name} » a été notée ${total}/40 par le jury`,
+      link
+    });
+    await logActivity(req.user, 'evaluation.create', `a noté l'équipe « ${team.name} » : ${total}/40`, {
+      link,
+      concerns: team.members
     });
 
     const populated = await evaluation.populate([
