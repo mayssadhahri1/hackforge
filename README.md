@@ -13,7 +13,7 @@ Inscription aux hackathons · formation d'équipes par compétences · notation 
 ![Redux](https://img.shields.io/badge/Redux_Toolkit-764ABC?logo=redux&logoColor=white)
 ![JWT](https://img.shields.io/badge/Auth-JWT_+_bcrypt-000000?logo=jsonwebtokens&logoColor=white)
 
-**🌐 Application :** _lien Vercel à ajouter_ · **⚙️ API :** _lien Render à ajouter_
+**🌐 Application :** [hackforge-zeta.vercel.app](https://hackforge-zeta.vercel.app) · **⚙️ API :** [hackforge-api.onrender.com](https://hackforge-api.onrender.com/api/health)
 
 </div>
 
@@ -222,17 +222,18 @@ Tests écrits avec le **test runner intégré à Node.js** (`node:test`, aucune 
 
 - Les comptes et le hackathon de test sont **supprimés automatiquement** à la fin.
 - `TEST_AI=1 npm run test:api` ajoute un vrai appel à HackBot (désactivé par défaut pour économiser le quota Gemini).
-- **Intégration continue** : à chaque `git push`, GitHub Actions (`.github/workflows/ci.yml`) lance les tests unitaires du backend, puis le lint et le build du frontend.
 
 ---
 
 ## ☁️ Déploiement
 
-| Partie | Plateforme | Réglages |
-|---|---|---|
-| Base de données | MongoDB Atlas | cluster M0, accès réseau `0.0.0.0/0` |
-| API | Render (Web Service) | Root `backend` · Build `npm install` · Start `npm start` |
-| Frontend | Vercel | Root `frontend` · Framework Vite · `VITE_API_URL` = URL Render + `/api` |
+| Partie | Plateforme | URL | Réglages |
+|---|---|---|---|
+| Base de données | MongoDB Atlas | — | cluster M0, accès réseau `0.0.0.0/0` |
+| API | Render (Web Service) | https://hackforge-api.onrender.com | Root `backend` · Build `npm install` · Start `npm start` · Health check `/api/health` |
+| Frontend | Vercel | https://hackforge-zeta.vercel.app | Root `frontend` · Framework Vite · `VITE_API_URL` = URL Render + `/api` |
+
+> ℹ️ L'API est hébergée sur l'offre gratuite de Render : après 15 min d'inactivité, la première requête peut prendre ~50 s (réveil du serveur).
 
 `frontend/vercel.json` redirige toutes les routes vers `index.html` (pas d'erreur 404 au rechargement).
 
